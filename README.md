@@ -47,10 +47,9 @@ pytest
 The public checkout includes the source, keyword taxonomy, and templates. Supply
 your own resume, approved facts, master resume and profile before running the
 full tailoring workflow. Use `resume-agent --help` and the individual subcommand
-help for available input options. The dashboard starts with an empty dataset.
+help for available input options.
 
 ## Acknowledgments
 
-The project uses [Shushu Internship Tool](https://github.com/LiuMengxuan04/shushu-internship-tool)
-for project-evidence review and interview preparation. A copy of the tool and
-its Apache 2.0 license are included in [shushu-internship-tool](shushu-internship-tool/).
+The project used [Shushu Internship Tool](https://github.com/LiuMengxuan04/shushu-internship-tool)
+to review project evidence that could support resume bullets.
