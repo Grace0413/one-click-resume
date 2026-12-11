@@ -1,0 +1,55 @@
+schema_version: 1
+
+# User preference: generate a draft PDF and diff in the same run. Review happens
+# after generation rather than at a proposal pause.
+review_mode: post_generation
+generate_pdf_automatically: true
+generate_diff_automatically: true
+public_output_dir: applications
+internal_artifact_subdir: _internal
+public_artifacts:
+  - keyword_analysis.md
+  - diff.md
+  - Resume.pdf
+
+# These gates remain mandatory even in post-generation review mode.
+block_unapproved_facts: true
+block_unsupported_technologies: true
+block_unsupported_metrics: true
+block_unsupported_numbers: true
+require_one_page: true
+
+# Tailoring policy: the JD never selects the resume from scratch.
+baseline_policy: preserve_complete_master_resume
+keyword_policy: gate_keywords_then_optimize_supported_role_positioning
+role_positioning_policy:
+  review_every_master_bullet: true
+  keyword_presence_does_not_imply_optimal_framing: true
+  allow_supported_rewrite_when_keyword_is_already_present: true
+  allow_supported_rewrite_when_keyword_action_is_keep_as_is: true
+  require_material_role_signal_improvement: true
+  prohibit_new_claims: true
+skills_policy:
+  review_every_application: true
+  preserve_master_profile: true
+  allow_application_specific_regrouping: true
+  allow_supported_additions_from_approved_facts: true
+  require_fact_ids_for_non_profile_skills: true
+  record_before_after_diff: true
+keyword_decision_gate:
+  require_every_jd_keyword_evaluated: true
+  allowed_edit_actions:
+    - emphasize_existing
+    - add_supported
+    - strengthen_supported
+  prohibited_edit_actions:
+    - do_not_add
+  recognize_any_of_requirement_groups: true
+selection_policy: prohibited
+overflow_policy:
+  - render_complete_resume
+  - shorten_one_redundant_bullet_without_losing_facts
+  - rerender_and_measure
+  - remove_one_lowest_value_bullet_only_if_shortening_is_insufficient
+  - rerender_and_stop_immediately_at_one_page
+stop_pruning_when_one_page: true

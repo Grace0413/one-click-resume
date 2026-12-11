@@ -1,0 +1,177 @@
+schema_version: 1
+
+# Aliases normalize wording only. They do not establish that a candidate has
+# used a technology, nor do they imply related technologies.
+aliases:
+  pytorch: PyTorch
+  py-torch: PyTorch
+  c++: C++
+  cpp: C++
+  rest api: REST APIs
+  rest APIs: REST APIs
+  large language models: LLMs
+  llm: LLMs
+  retrieval augmented generation: RAG
+  continuous integration: CI
+  continuous delivery: CD
+
+categories:
+  technical_skills:
+    weight: 0.35
+  responsibilities:
+    weight: 0.30
+  ml_concepts:
+    weight: 0.20
+  systems_concepts:
+    weight: 0.15
+
+priority_weights:
+  P0: 5
+  P1: 3
+  P2: 1
+
+terms:
+  - canonical: Python
+    category: technical_skills
+  - canonical: C++
+    category: technical_skills
+    aliases: [cpp]
+  - canonical: Go
+    category: technical_skills
+    aliases: [Golang]
+  - canonical: JavaScript
+    category: technical_skills
+  - canonical: Java
+    category: technical_skills
+  - canonical: HTML
+    category: technical_skills
+  - canonical: SQL
+    category: technical_skills
+  - canonical: PyTorch
+    category: technical_skills
+  - canonical: TensorFlow
+    category: technical_skills
+  - canonical: AWS
+    category: technical_skills
+    aliases: [Amazon Web Services]
+  - canonical: Docker
+    category: technical_skills
+  - canonical: Kubernetes
+    category: technical_skills
+    aliases: [K8s]
+  - canonical: Git
+    category: technical_skills
+  - canonical: REST APIs
+    category: technical_skills
+    aliases: [REST API, RESTful APIs]
+  - canonical: machine learning
+    category: ml_concepts
+    aliases: [ML]
+  - canonical: deep learning
+    category: ml_concepts
+  - canonical: computer vision
+    category: ml_concepts
+  - canonical: LLMs
+    category: ml_concepts
+    aliases: [large language models, LLM]
+  - canonical: RAG
+    category: ml_concepts
+    aliases: [retrieval augmented generation, retrieval-augmented generation]
+  - canonical: evaluation
+    category: ml_concepts
+    aliases: [model evaluation, evaluation pipelines]
+  - canonical: inference
+    category: ml_concepts
+  - canonical: fine-tuning
+    category: ml_concepts
+    aliases: [finetuning, fine tuning]
+  - canonical: embeddings
+    category: ml_concepts
+    aliases: [embedding]
+  - canonical: reranking
+    category: ml_concepts
+    aliases: [reranker, rerankers]
+  - canonical: causal inference
+    category: ml_concepts
+    aliases: [causal-inference]
+  - canonical: model distillation
+    category: ml_concepts
+    aliases: [knowledge distillation]
+  - canonical: distributed systems
+    category: systems_concepts
+  - canonical: ML infrastructure
+    category: systems_concepts
+    aliases: [machine learning infrastructure]
+  - canonical: scalability
+    category: systems_concepts
+    aliases: [scalable systems, scalable, large-scale, scaled]
+  - canonical: latency
+    category: systems_concepts
+    aliases: [low latency, low-latency]
+  - canonical: reliability
+    category: systems_concepts
+    aliases: [reliable systems]
+  - canonical: deployment
+    category: systems_concepts
+    aliases: [deploy, deployed]
+  - canonical: observability
+    category: systems_concepts
+  - canonical: performance optimization
+    category: systems_concepts
+    aliases: [performance tuning, optimize performance]
+  - canonical: system design
+    category: systems_concepts
+    aliases: [systems design]
+  - canonical: object-oriented programming
+    category: systems_concepts
+    aliases: [object-oriented design, object oriented programming, OOP]
+  - canonical: cloud computing
+    category: systems_concepts
+    aliases: [cloud platform, cloud platforms]
+  - canonical: architecture
+    category: systems_concepts
+    aliases: [software architecture, plugin architecture]
+  - canonical: telemetry
+    category: systems_concepts
+  - canonical: operational excellence
+    category: systems_concepts
+  - canonical: data pipelines
+    category: responsibilities
+    aliases: [data pipeline]
+  - canonical: production ML
+    category: responsibilities
+    aliases: [production machine learning]
+  - canonical: model serving
+    category: responsibilities
+    aliases: [serving models, production serving]
+  - canonical: root-cause analysis
+    category: responsibilities
+    aliases: [root cause analysis, failure diagnosis]
+  - canonical: regression testing
+    category: responsibilities
+  - canonical: test automation
+    category: responsibilities
+    aliases: [automation frameworks, automated test suites, testing automation]
+  - canonical: unit testing
+    category: responsibilities
+    aliases: [unit tests, unit test]
+  - canonical: functional testing
+    category: responsibilities
+    aliases: [functional tests, functional test]
+  - canonical: code coverage
+    category: responsibilities
+  - canonical: software testing
+    category: responsibilities
+    aliases: [test strategies, test cases]
+  - canonical: AI coding assistants
+    category: responsibilities
+    aliases: [LLM coding assistants, AI coding assistant]
+  - canonical: agentic tools
+    category: responsibilities
+    aliases: [agent-based frameworks, AI tools, AI agents]
+  - canonical: problem solving
+    category: responsibilities
+    aliases: [problem-solving]
+  - canonical: collaboration
+    category: responsibilities
+    aliases: [collaborate, collaborating]

@@ -1,0 +1,50 @@
+\documentclass[letterpaper,10pt]{article}
+\usepackage[margin=<< margin >>]{geometry}
+\usepackage[hidelinks]{hyperref}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\leftmargini}{0.18in}
+\newcommand{\ressection}[1]{%
+  \vspace{<< section_before >>}%
+  {\bfseries\uppercase{#1}}\\[-7pt]
+  \rule{\textwidth}{0.4pt}\vspace{<< section_after >>}%
+}
+
+\begin{document}
+\fontsize{<< font_size >>}{<< line_height >>}\selectfont
+
+\begin{center}
+  {\fontsize{18}{20}\selectfont\bfseries << person.name|tex >>}\\[2pt]
+  << person.phone|tex >> $\vert$ \href{mailto:<< person.email|tex >>}{<< person.email|tex >>}
+  $\vert$ << person.location|tex >> $\vert$
+  \href{https://<< person.linkedin|tex >>}{<< person.linkedin|tex >>}
+\end{center}
+
+\ressection{Education}
+<% for item in education %>
+\textbf{<< item.institution|tex >>} \hfill << item.start_date|datefmt >> -- << item.end_date|datefmt >>\\
+\textit{<< item.degree|tex >>}<% if item.gpa %> \hfill GPA: << item.gpa|tex >><% endif %>
+<% endfor %>
+
+\ressection{Professional Experience}
+<% for experience in experiences %>
+\textbf{<< experience.organization|tex >>} \hfill << experience.location|tex >>\\
+\textit{<< experience.title|tex >>} \hfill << experience.start_date|datefmt >> -- << experience.end_date|datefmt >>
+\begin{itemize}
+\setlength{\itemsep}{<< item_sep >>}
+\setlength{\topsep}{1pt}
+\setlength{\parsep}{0pt}
+\setlength{\partopsep}{0pt}
+<% for bullet in experience.bullets %>
+  \item << bullet.text|tex >>
+<% endfor %>
+\end{itemize}
+<% endfor %>
+
+\ressection{Skills}
+<% for label, values in skills %>
+\textbf{<< label|tex >>:} << values|join(', ')|tex >><% if not loop.last %>\\<% endif %>
+<% endfor %>
+
+\end{document}
