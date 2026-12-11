@@ -1,4 +1,4 @@
-# Resume Agent
+# One-Click Resume
 
 A local-first, fact-grounded resume tailoring system. The planned workflow is:
 
