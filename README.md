@@ -49,7 +49,19 @@ your own resume, approved facts, master resume and profile before running the
 full tailoring workflow. Use `resume-agent --help` and the individual subcommand
 help for available input options.
 
+## Tailor a resume and find a project with Codex
+
+Open the cloned repository in Codex and invoke `$tailor-resume-with-project`
+with your job description and resume. If skill discovery is unavailable, ask
+Codex to follow the [workflow skill](.agents/skills/tailor-resume-with-project/SKILL.md).
+
+The workflow uses Shushu to find and evaluate projects when the resume lacks
+evidence for a core requirement. The skill, scripts, and reference files come
+with this checkout. Resume tailoring uses the installation and personal inputs
+described above.
+
 ## Acknowledgments
 
-The project used [Shushu Internship Tool](https://github.com/LiuMengxuan04/shushu-internship-tool)
-to review project evidence that could support resume bullets.
+The bundled [Shushu Internship Tool](https://github.com/LiuMengxuan04/shushu-internship-tool)
+provides project discovery and evaluation guidance. Its
+[Apache 2.0 license](shushu-internship-tool/LICENSE) is included.
