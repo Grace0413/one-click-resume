@@ -1,6 +1,18 @@
 # One-Click Resume
 
-用自己的简历和 JD 生成一页英文简历、逐条修改说明和岗位关键词报告。仓库自带写作规则、排版模板、两套 Codex Skill 和虚构候选人的[示例 PDF](examples/expected_resume.pdf)。个人 Memory 和全局 Skill 均无需配置。
+提供原始简历和岗位描述（JD），即可生成一页英文简历、逐条修改说明和岗位关键词报告。仓库自带写作规则、排版模板和两套 Codex Skill，无需配置个人 Memory 或全局 Skill。
+
+## 简历效果预览
+
+下面是为虚构候选人 Robin Chen 定制的后端工程师简历。点击图片可查看完整 PDF。
+
+<p align="center">
+  <a href="examples/expected_resume.pdf">
+    <img src="examples/expected_resume.png" width="760" alt="Robin Chen 的一页英文简历示例，依次展示教育背景、工作经历、项目经历和技术技能">
+  </a>
+</p>
+
+[查看岗位描述](examples/backend/jd.txt) · [对照原始简历](examples/candidate/resume.txt) · [打开高清 PDF](examples/expected_resume.pdf)
 
 ## 在 Codex 里使用
 
