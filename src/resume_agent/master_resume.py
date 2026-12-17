@@ -98,6 +98,10 @@ def apply_approved_edits(
                 "before": [entry["text"] for entry in before],
                 "after": bullet["text"],
                 "target_keywords": item.get("target_keywords", []),
+                "edit_reason": item.get("edit_reason"),
+                "positioning_rationale": item.get("positioning_rationale"),
+                "source_fact_ids": bullet["source_fact_ids"],
+                "replaces_master_bullet_ids": replacements,
             }
         )
     return composed, changes

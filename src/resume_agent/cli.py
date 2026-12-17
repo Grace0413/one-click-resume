@@ -3,23 +3,26 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
 import json
+import shutil
+import subprocess
+import tempfile
+from dataclasses import asdict
 from pathlib import Path
 
+from .approval import create_approval
 from .facts import FactDatabase
 from .jd import analyze_jd
 from .keywords import KeywordTaxonomy
+from .llm import LocalEdits, OpenAIResponsesLLM
+from .master_resume import load_master_resume
 from .matching import analyze_ats
-from .resume_text import extract_docx_text
-from .llm import OpenAIResponsesLLM
-from .tailoring import generate_proposal
-from .approval import create_approval
+from .models import ATSAnalysis
 from .profile import load_profile
 from .rendering import build_render_context, render_one_page_pdf
-from .models import ATSAnalysis
-from .master_resume import load_master_resume
-
+from .resume_text import extract_docx_text
+from .settings import load_settings
+from .tailoring import generate_proposal
 
 DEFAULT_FACTS = Path("data/experience_facts.yaml")
 DEFAULT_TAXONOMY = Path("data/keyword_taxonomy.yaml")
@@ -92,8 +95,7 @@ def _render_keyword_report(document: dict) -> str:
         "",
         f"- ATS 分数：**{ats['overall_score']}**",
         f"- 匹配判断：**{fit['verdict']}**",
-        "- P0 且无法支持："
-        + (", ".join(fit["critical_unsupported_keywords"]) or "无"),
+        "- P0 且无法支持：" + (", ".join(fit["critical_unsupported_keywords"]) or "无"),
         "",
         "| JD 关键词 | 优先级 | 类别 | 当前简历 | 事实库证据 | 处理动作 |",
         "|---|---:|---|---|---|---|",
@@ -128,10 +130,8 @@ def _render_keyword_report(document: dict) -> str:
                 "",
                 f"- 当前状态：{STATUS_LABELS[match['status']]}",
                 f"- 处理动作：{ACTION_LABELS[match['action']]}",
-                "- 简历证据："
-                + ("；".join(match["resume_evidence"]) or "无"),
-                "- 事实库证据："
-                + (", ".join(match["matched_fact_ids"]) or "无"),
+                "- 简历证据：" + ("；".join(match["resume_evidence"]) or "无"),
+                "- 事实库证据：" + (", ".join(match["matched_fact_ids"]) or "无"),
                 f"- 评价：{match['assessment']}",
                 "",
             ]
@@ -150,6 +150,12 @@ def build_parser() -> argparse.ArgumentParser:
         version="resume-agent 0.1.0",
     )
     subparsers = parser.add_subparsers(dest="command")
+    draft = subparsers.add_parser(
+        "draft", help="Build a local draft using reviewed edits."
+    )
+    draft.add_argument("--candidate", type=Path, required=True)
+    draft.add_argument("--job", type=Path, required=True)
+    draft.add_argument("--output-dir", type=Path)
     analyze = subparsers.add_parser(
         "analyze", help="Analyze a JD and produce an explainable ATS report."
     )
@@ -172,7 +178,10 @@ def build_parser() -> argparse.ArgumentParser:
         "propose", help="Generate a fact-grounded tailoring proposal for review."
     )
     propose.add_argument("--jd", type=Path, required=True)
-    propose.add_argument("--model", required=True)
+    source = propose.add_mutually_exclusive_group(required=True)
+    source.add_argument("--model")
+    source.add_argument("--edits", type=Path)
+    propose.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
     propose.add_argument("--resume-text", type=Path)
     propose.add_argument("--resume-docx", type=Path, default=DEFAULT_RESUME)
     propose.add_argument("--facts", type=Path, default=DEFAULT_FACTS)
@@ -206,9 +215,115 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> None:
+def build_draft(args) -> None:
+    settings = load_settings()
+    if settings["review_mode"] != "post_generation" or not all(
+        settings[key]
+        for key in ("generate_pdf_automatically", "generate_diff_automatically")
+    ):
+        raise ValueError(
+            "Automatic drafts disabled. Use analyze, propose, approve and render."
+        )
+    root = args.output_dir or Path(settings["public_output_dir"]) / args.job.name
+    root.mkdir(parents=True, exist_ok=True)
+    internal = root / settings["internal_artifact_subdir"]
+    inputs = ["--facts", str(args.candidate / "experience_facts.yaml")]
+    rendering = inputs + [
+        "--profile",
+        str(args.candidate / "resume_profile.yaml"),
+        "--master",
+        str(args.candidate / "master_resume.yaml"),
+    ]
+    job = [
+        "--jd",
+        str(args.job / "jd.txt"),
+        "--resume-text",
+        str(args.candidate / "resume.txt"),
+    ]
+    with tempfile.TemporaryDirectory(dir=root) as scratch:
+        stage = Path(scratch)
+        proposal = str(stage / "proposal.json")
+        approval = str(stage / "approval.json")
+        main(["analyze", *job, *inputs, "--output", str(stage / "analysis.json")])
+        main(
+            [
+                "propose",
+                *job,
+                *rendering,
+                "--edits",
+                str(args.job / "edits.json"),
+                "--max-bullets",
+                "100",
+                "--output",
+                proposal,
+            ]
+        )
+        main(
+            [
+                "approve",
+                "--proposal",
+                proposal,
+                "--all",
+                "--reviewer",
+                "Automated draft",
+                "--notes",
+                "For local review only. No human sign-off.",
+                "--output",
+                approval,
+            ]
+        )
+        main(
+            [
+                "render",
+                *rendering,
+                "--proposal",
+                proposal,
+                "--approval",
+                approval,
+                "--output-dir",
+                str(stage),
+            ],
+            quiet=True,
+        )
+        report = json.loads((stage / "validation.json").read_text(encoding="utf-8"))
+        gs = shutil.which("gs") or shutil.which("gswin64c")
+        if gs:
+            subprocess.run(
+                [
+                    gs,
+                    "-q",
+                    "-dSAFER",
+                    "-dBATCH",
+                    "-dNOPAUSE",
+                    "-sDEVICE=png16m",
+                    "-dTextAlphaBits=4",
+                    "-dGraphicsAlphaBits=4",
+                    "-r125",
+                    f"-sOutputFile={stage / 'preview.png'}",
+                    str(stage / "Resume.pdf"),
+                ],
+                check=True,
+            )
+        report["preview_generated"] = bool(gs)
+        for key in ("tex_path", "pdf_path"):
+            report[key] = str(internal / Path(report[key]).name)
+        (stage / "validation.json").write_text(
+            json.dumps(report, indent=2), encoding="utf-8"
+        )
+        shutil.copytree(stage, internal, dirs_exist_ok=True)
+        if not gs:
+            (internal / "preview.png").unlink(missing_ok=True)
+        for name in settings["public_artifacts"]:
+            shutil.copy2(stage / name, root / name)
+    print(f"Local draft ready for review in {root} ({report['preset']})")
+
+
+def main(argv=None, *, quiet=False) -> None:
     parser = build_parser()
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    if args.command == "draft":
+        build_draft(args)
+        return
     if args.command is None:
         parser.print_help()
         return
@@ -274,6 +389,8 @@ def main() -> None:
                 [
                     f"## {change['experience_id']} — proposal {change['proposal_index']}",
                     "",
+                    f"Reason: {change['edit_reason']} — {change['positioning_rationale']}",
+                    "Evidence: " + ", ".join(change["source_fact_ids"]),
                     "Target JD keywords: "
                     + (
                         ", ".join(change.get("target_keywords", []))
@@ -307,13 +424,12 @@ def main() -> None:
             f"- `{bullet_id}`" for bullet_id in result.shortened_bullet_ids
         )
         diff_lines.extend(["", "## Removed only to satisfy one-page limit", ""])
-        diff_lines.extend(
-            f"- `{bullet_id}`" for bullet_id in result.removed_bullet_ids
-        )
+        diff_lines.extend(f"- `{bullet_id}`" for bullet_id in result.removed_bullet_ids)
         (args.output_dir / "diff.md").write_text(
             "\n".join(diff_lines) + "\n", encoding="utf-8"
         )
-        print(json.dumps(report, indent=2, ensure_ascii=False))
+        if not quiet:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
         return
 
     taxonomy = KeywordTaxonomy.load(args.taxonomy)
@@ -337,14 +453,18 @@ def main() -> None:
             ats=ats,
             database=database,
             taxonomy=taxonomy,
-            llm=OpenAIResponsesLLM(args.model),
+            llm=LocalEdits(args.edits)
+            if args.edits
+            else OpenAIResponsesLLM(args.model),
+            profile=load_profile(args.profile),
+            jd_text=args.jd.read_text(encoding="utf-8"),
             prompt_path=args.prompt,
             master_resume=master_resume,
             max_bullets=args.max_bullets,
         )
         payload = {
             "status": "awaiting_human_approval",
-            "model": args.model,
+            "model": args.model or "local-edits",
             "jd": asdict(jd),
             "ats_before": _ats_payload(ats),
             "proposal": asdict(proposal),

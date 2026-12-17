@@ -1,50 +1,56 @@
 \documentclass[letterpaper,10pt]{article}
 \usepackage[margin=<< margin >>]{geometry}
+\usepackage{fontspec,xcolor}
 \usepackage[hidelinks]{hyperref}
+\setmainfont[Kerning=Off,Ligatures=NoCommon,BoldFont=lmroman10-bold.otf,ItalicFont=lmroman10-italic.otf]{lmroman10-regular.otf}
+\definecolor{ink}{HTML}{193953}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
-\setlength{\leftmargini}{0.18in}
-\newcommand{\ressection}[1]{%
-  \vspace{<< section_before >>}%
-  {\bfseries\uppercase{#1}}\\[-7pt]
-  \rule{\textwidth}{0.4pt}\vspace{<< section_after >>}%
-}
-
+\setlength{\leftmargini}{0.17in}
+\hyphenpenalty=10000
+\newcommand{\ressection}[1]{\par\vspace{<< section_before >>}{\color{ink}\bfseries\fontsize{11}{12}\selectfont\uppercase{#1}\par\vspace{1.5pt}\hrule height .5pt}\vspace{<< section_after >>}}
+\newenvironment{points}{\begin{itemize}\setlength{\itemsep}{<< item_sep >>}\setlength{\topsep}{1pt}\setlength{\parsep}{0pt}\setlength{\partopsep}{0pt}}{\end{itemize}}
+\newlength{\skillwidth}
+\setlength{\skillwidth}{90pt}
+\newlength{\labelwidthtmp}
+\newcommand{\measurelabel}[1]{\settowidth{\labelwidthtmp}{\textbf{#1}\enspace}\ifdim\labelwidthtmp>\skillwidth\setlength{\skillwidth}{\labelwidthtmp}\fi}
 \begin{document}
 \fontsize{<< font_size >>}{<< line_height >>}\selectfont
-
-\begin{center}
-  {\fontsize{18}{20}\selectfont\bfseries << person.name|tex >>}\\[2pt]
-  << person.phone|tex >> $\vert$ \href{mailto:<< person.email|tex >>}{<< person.email|tex >>}
-  $\vert$ << person.location|tex >> $\vert$
-  \href{https://<< person.linkedin|tex >>}{<< person.linkedin|tex >>}
-\end{center}
-
+\raggedright
+{\centering
+{\color{ink}\fontsize{19}{21}\selectfont\bfseries << person.name|tex >>\par}\vspace{2pt}
+<% if person.get("phone") %><< person.phone|tex >> $\vert$ <% endif %>\href{mailto:<< person.email|tex >>}{<< person.email|tex >>}<% if person.get("location") %> $\vert$ << person.location|tex >><% endif %><% for url in links %> $\vert$ \href{<< url|tex >>}{<< url[8:]|tex >>}<% endfor %>\par}
+<% if education %>
 \ressection{Education}
 <% for item in education %>
-\textbf{<< item.institution|tex >>} \hfill << item.start_date|datefmt >> -- << item.end_date|datefmt >>\\
-\textit{<< item.degree|tex >>}<% if item.gpa %> \hfill GPA: << item.gpa|tex >><% endif %>
+\textbf{<< item.institution|tex >>} \hfill << item.get("start_date","")|datefmt >><% if item.get("start_date") and item.get("end_date") %> – <% endif %><< item.get("end_date","")|datefmt >>\\
+\textit{<< item.degree|tex >>}<% if item.gpa %> \hfill GPA << item.gpa|tex >><% endif %><% if item.get("coursework") %>\\
+\textbf{Coursework} \enspace << item.coursework|join(', ')|tex >><% endif %>\par
+<% if not loop.last %>\vspace{2pt}<% endif %>
 <% endfor %>
-
-\ressection{Professional Experience}
-<% for experience in experiences %>
+<% endif %>
+<% for kind, heading in [(false, 'Professional Experience'), (true, 'Project Experience')] %>
+<% for experience in experiences if experience.project == kind %>
+<% if loop.first %>\ressection{<< heading >>}<% endif %>
+<% if kind %>
+<% if experience.url %>\href{<< experience.url|tex >>}{\textbf{<< experience.organization|tex >>}} \enspace $\vert$ \enspace \href{<< experience.url|tex >>}{\textcolor{ink}{<< experience.url[8:]|tex >>}}<% else %>\textbf{<< experience.organization|tex >>}<% endif %> \hfill \textit{<< experience.title|tex >>}
+<% else %>
 \textbf{<< experience.organization|tex >>} \hfill << experience.location|tex >>\\
-\textit{<< experience.title|tex >>} \hfill << experience.start_date|datefmt >> -- << experience.end_date|datefmt >>
-\begin{itemize}
-\setlength{\itemsep}{<< item_sep >>}
-\setlength{\topsep}{1pt}
-\setlength{\parsep}{0pt}
-\setlength{\partopsep}{0pt}
+\textit{<< experience.title|tex >>} \hfill << experience.start_date|datefmt >><% if experience.start_date and experience.end_date %> – <% endif %><< experience.end_date|datefmt >>
+<% endif -%>
+\begin{points}
 <% for bullet in experience.bullets %>
-  \item << bullet.text|tex >>
+\item << bullet.text|tex >>
 <% endfor %>
-\end{itemize}
+\end{points}
 <% endfor %>
-
+<% endfor %>
+<% if skills %>
 \ressection{Skills}
+<% for label, values in skills %>\measurelabel{<< label|tex >>}<% endfor %>
 <% for label, values in skills %>
-\textbf{<< label|tex >>:} << values|join(', ')|tex >><% if not loop.last %>\\<% endif %>
+\hangindent=\skillwidth\makebox[\skillwidth][l]{\textbf{<< label|tex >>}} << values|join(', ')|tex >>\par
 <% endfor %>
-
+<% endif %>
 \end{document}

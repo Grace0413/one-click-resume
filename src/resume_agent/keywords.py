@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-import re
-from typing import Any, Iterable
+from typing import Any
 
 import yaml
 
@@ -32,13 +33,13 @@ class KeywordTaxonomy:
     priority_weights: dict[str, int]
 
     @classmethod
-    def load(cls, path: str | Path) -> "KeywordTaxonomy":
+    def load(cls, path: str | Path) -> KeywordTaxonomy:
         with Path(path).open(encoding="utf-8") as stream:
             document = yaml.safe_load(stream)
         return cls.from_mapping(document)
 
     @classmethod
-    def from_mapping(cls, document: dict[str, Any]) -> "KeywordTaxonomy":
+    def from_mapping(cls, document: dict[str, Any]) -> KeywordTaxonomy:
         global_aliases = {
             _key(alias): canonical
             for alias, canonical in document.get("aliases", {}).items()

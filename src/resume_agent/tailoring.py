@@ -2,36 +2,65 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from .facts import FactDatabase
 from .keywords import KeywordTaxonomy
 from .llm import StructuredLLM
+from .master_resume import MasterBullet
 from .models import (
     ATSAnalysis,
     GapStatus,
     JDAnalysis,
-    KeywordAction,
     ProposedBulletResult,
+    ReviewStatus,
     TailoredBullet,
     TailoringProposal,
 )
+from .settings import load_settings
 from .validation import validate_bullet
-from .master_resume import MasterBullet
-
 
 PROPOSAL_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
     "properties": {
+        "reviewed_master_ids": {"type": "array", "items": {"type": "string"}},
+        "skill_groups": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["label", "values"],
+                "properties": {
+                    "label": {"type": "string"},
+                    "values": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+        },
+        "skill_sources": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["skill", "fact_ids"],
+                "properties": {
+                    "skill": {"type": "string"},
+                    "fact_ids": {"type": "array", "items": {"type": "string"}},
+                },
+            },
+        },
         "bullets": {
             "type": "array",
             "items": {
                 "type": "object",
                 "additionalProperties": False,
                 "properties": {
+                    "edit_reason": {
+                        "type": "string",
+                        "enum": ["keyword", "role_positioning"],
+                    },
+                    "positioning_rationale": {"type": "string"},
                     "text": {"type": "string"},
                     "experience_id": {"type": "string"},
                     "source_fact_ids": {
@@ -71,33 +100,14 @@ PROPOSAL_SCHEMA: dict[str, Any] = {
                     "selection_priority",
                     "compact_text",
                     "target_keywords",
+                    "edit_reason",
+                    "positioning_rationale",
                 ],
             },
-        }
+        },
     },
-    "required": ["bullets"],
+    "required": ["bullets", "reviewed_master_ids", "skill_groups", "skill_sources"],
 }
-
-
-def select_candidate_fact_ids(
-    ats: ATSAnalysis,
-    database: FactDatabase,
-    priority_weights: dict[str, int],
-    limit: int = 16,
-) -> tuple[str, ...]:
-    scores: dict[str, int] = defaultdict(int)
-    for match in ats.matches:
-        if match.action not in {
-            KeywordAction.EMPHASIZE_EXISTING,
-            KeywordAction.ADD_SUPPORTED,
-            KeywordAction.STRENGTHEN_SUPPORTED,
-        }:
-            continue
-        weight = priority_weights[match.keyword.priority.value]
-        for fact_id in match.matched_fact_ids:
-            scores[fact_id] += weight
-    ranked = sorted(scores, key=lambda fact_id: (-scores[fact_id], fact_id))
-    return tuple(ranked[:limit])
 
 
 def generate_proposal(
@@ -110,14 +120,24 @@ def generate_proposal(
     prompt_path: str | Path,
     master_resume: dict[str, tuple[MasterBullet, ...]] | None = None,
     max_bullets: int = 10,
+    profile: dict[str, Any] | None = None,
+    jd_text: str = "",
 ) -> TailoringProposal:
-    candidate_ids = select_candidate_fact_ids(
-        ats, database, taxonomy.priority_weights
-    )
-    facts = [database.facts[fact_id] for fact_id in candidate_ids]
+    settings = load_settings()
+    facts = [
+        fact
+        for fact in database.facts.values()
+        if fact.review_status is ReviewStatus.APPROVED
+        and (master_resume is None or fact.experience_id in master_resume)
+    ]
     metric_ids = {metric_id for fact in facts for metric_id in fact.metric_ids}
     payload = {
+        "approved_skills": (profile or {}).get("skills", {}),
+        "role_positioning_policy": settings["role_positioning_policy"],
+        "skills_policy": settings["skills_policy"],
         "jd": {
+            "text": jd_text,
+            "responsibilities": jd.responsibility_sentences,
             "metadata": {
                 "company": jd.metadata.company,
                 "title": jd.metadata.title,
@@ -176,6 +196,7 @@ def generate_proposal(
                 "experience_id": bullet.experience_id,
                 "text": bullet.text,
                 "priority": bullet.priority,
+                "source_fact_ids": list(bullet.source_fact_ids),
             }
             for bullets in (master_resume or {}).values()
             for bullet in bullets
@@ -187,7 +208,32 @@ def generate_proposal(
         payload=payload,
         schema=PROPOSAL_SCHEMA,
     )
-    raw_bullets = raw.get("bullets", [])
+    raw_bullets = raw["bullets"]
+    reviewed = raw["reviewed_master_ids"]
+    expected_ids = {b.id for group in (master_resume or {}).values() for b in group}
+    if settings["role_positioning_policy"]["review_every_master_bullet"] and (
+        set(reviewed) != expected_ids or len(reviewed) != len(expected_ids)
+    ):
+        raise ValueError(
+            "Review each master bullet exactly once in reviewed_master_ids."
+        )
+    groups = raw["skill_groups"]
+    if (
+        settings["skills_policy"]["review_every_application"]
+        and payload["approved_skills"]
+        and not groups
+    ):
+        raise ValueError("Provide the reviewed Skills section.")
+    skills = (
+        {
+            "categories": groups,
+            "source_fact_ids": {
+                row["skill"]: row["fact_ids"] for row in raw["skill_sources"]
+            },
+        }
+        if groups
+        else None
+    )
     if len(raw_bullets) > max_bullets:
         raise ValueError(f"LLM returned more than {max_bullets} bullets.")
 
@@ -202,26 +248,33 @@ def generate_proposal(
         )
         validation = validate_bullet(bullet, database, taxonomy=taxonomy)
         replacements = tuple(item.get("replaces_master_bullet_ids", ()))
-        known_master_ids = {
-            master_bullet.id
-            for bullets in (master_resume or {}).values()
-            for master_bullet in bullets
+        known = {b.id for b in (master_resume or {}).get(bullet.experience_id, ())}
+        if not replacements or not set(replacements) <= known:
+            raise ValueError(
+                "Each edit must replace master bullets in the same experience."
+            )
+        target_keywords = tuple(item["target_keywords"])
+        permitted = {
+            m.keyword.canonical
+            for m in ats.matches
+            if m.action.value
+            in settings["keyword_decision_gate"]["allowed_edit_actions"]
         }
-        if master_resume is not None and not set(replacements) <= known_master_ids:
-            raise ValueError("LLM referenced an unknown master bullet ID.")
-        target_keywords = tuple(item.get("target_keywords", ()))
-        permitted_keywords = {
-            match.keyword.canonical
-            for match in ats.matches
-            if match.action
-            in {
-                KeywordAction.EMPHASIZE_EXISTING,
-                KeywordAction.ADD_SUPPORTED,
-                KeywordAction.STRENGTHEN_SUPPORTED,
-            }
-        }
-        if not set(target_keywords) <= permitted_keywords:
-            raise ValueError("Proposal targets a keyword that is not eligible for editing.")
+        if not set(target_keywords) <= permitted:
+            raise ValueError(
+                "Proposal targets a keyword that is not eligible for editing."
+            )
+        if (
+            item["edit_reason"] not in ("role_positioning", "keyword")
+            or not item["positioning_rationale"].strip()
+        ):
+            raise ValueError("Provide an edit reason and positioning rationale.")
+        if item["edit_reason"] == "keyword" and not target_keywords:
+            raise ValueError("Keyword edits must name their targets.")
+        if not 1 <= item["selection_priority"] <= 5:
+            raise ValueError("Priority must be between 1 and 5.")
+        if item.get("compact_text") and len(item["compact_text"]) >= len(bullet.text):
+            raise ValueError("Compact text must be shorter than the main bullet.")
         results.append(
             ProposedBulletResult(
                 bullet=bullet,
@@ -230,10 +283,14 @@ def generate_proposal(
                 selection_priority=int(item.get("selection_priority", 3)),
                 compact_text=item.get("compact_text"),
                 target_keywords=target_keywords,
+                edit_reason=item["edit_reason"],
+                positioning_rationale=item["positioning_rationale"],
             )
         )
 
     return TailoringProposal(
         bullets=tuple(results),
+        skills=skills,
+        reviewed_master_ids=tuple(reviewed),
         unsupported_keywords=tuple(payload["unsupported_keywords"]),
     )

@@ -57,3 +57,13 @@ class OpenAIResponsesLLM:
             },
         )
         return json.loads(response.output_text)
+
+
+class LocalEdits:
+    """Replay structured edits written in the local workspace, without an API."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def generate(self, **_):
+        return json.loads(self.path.read_text(encoding="utf-8"))

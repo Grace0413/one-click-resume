@@ -1,0 +1,103 @@
+{
+  "reviewed_master_ids": [
+    "transit.1",
+    "transit.2",
+    "transit.3",
+    "transit.4",
+    "library.1",
+    "library.2",
+    "library.3",
+    "library.4",
+    "lab.1",
+    "lab.2",
+    "lab.3",
+    "replay.1",
+    "replay.2",
+    "replay.3"
+  ],
+  "bullets": [
+    {
+      "text": "Built Python REST APIs for arrival predictions and cached route lookups in Redis, reducing median response time from 180 ms to 65 ms in a replay of weekday traffic.",
+      "experience_id": "transit",
+      "source_fact_ids": [
+        "transit.fact1"
+      ],
+      "claimed_technologies": [
+        "Python",
+        "REST APIs",
+        "Redis"
+      ],
+      "claimed_metric_ids": [
+        "latency"
+      ],
+      "replaces_master_bullet_ids": [
+        "transit.1"
+      ],
+      "selection_priority": 5,
+      "compact_text": null,
+      "target_keywords": [
+        "REST APIs"
+      ],
+      "edit_reason": "keyword",
+      "positioning_rationale": "Name the API and scope the latency measurement to replayed traffic."
+    },
+    {
+      "text": "Built data pipelines in Go to import nightly catalog updates from 12 branches, isolating malformed rows so one bad record could not block a batch.",
+      "experience_id": "library",
+      "source_fact_ids": [
+        "library.fact1"
+      ],
+      "claimed_technologies": [
+        "Go",
+        "data pipelines"
+      ],
+      "claimed_metric_ids": [],
+      "replaces_master_bullet_ids": [
+        "library.1"
+      ],
+      "selection_priority": 5,
+      "compact_text": null,
+      "target_keywords": [],
+      "edit_reason": "role_positioning",
+      "positioning_rationale": "Show how the pipeline isolates bad data during a multi-branch import."
+    }
+  ],
+  "skill_groups": [
+    {
+      "label": "Languages",
+      "values": [
+        "Python",
+        "Go",
+        "SQL",
+        "JavaScript"
+      ]
+    },
+    {
+      "label": "Backend & Data",
+      "values": [
+        "REST APIs",
+        "PostgreSQL",
+        "Redis",
+        "SQLite"
+      ]
+    },
+    {
+      "label": "Cloud & Tools",
+      "values": [
+        "AWS",
+        "Docker",
+        "Linux",
+        "Git",
+        "pytest"
+      ]
+    }
+  ],
+  "skill_sources": [
+    {
+      "skill": "REST APIs",
+      "fact_ids": [
+        "transit.fact1"
+      ]
+    }
+  ]
+}

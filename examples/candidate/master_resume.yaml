@@ -1,0 +1,92 @@
+review_status: approved
+experiences:
+  transit:
+    bullets:
+    - id: transit.1
+      text: Built endpoints for arrival predictions and added a cache for frequent route lookups.
+      source_fact_ids:
+      - transit.fact1
+      priority: 5
+    - id: transit.2
+      text: Added an idempotency key to each vehicle update and a PostgreSQL uniqueness constraint so
+        worker retries could not create duplicate arrival records.
+      source_fact_ids:
+      - transit.fact2
+      priority: 3
+    - id: transit.3
+      text: Instrumented queue lag by route and built a dashboard that helped operators distinguish missing
+        vehicle reports from delays in the ingestion worker.
+      source_fact_ids:
+      - transit.fact3
+      priority: 3
+    - id: transit.4
+      text: Replayed delayed and out-of-order updates in integration tests to verify that stale reports
+        could not overwrite newer positions.
+      source_fact_ids:
+      - transit.fact4
+      priority: 3
+  library:
+    bullets:
+    - id: library.1
+      text: Worked on nightly catalog imports and handled invalid records.
+      source_fact_ids:
+      - library.fact1
+      priority: 5
+    - id: library.2
+      text: Replaced per-book availability queries with a single SQL join and checked query plans against
+        a snapshot of the busiest branch.
+      source_fact_ids:
+      - library.fact2
+      priority: 3
+    - id: library.3
+      text: Created a Docker environment for local testing with a seeded database, making import failures
+        reproducible without access to patron records.
+      source_fact_ids:
+      - library.fact3
+      priority: 3
+    - id: library.4
+      text: Added regression testing for duplicate ISBNs, missing author fields and interrupted imports,
+        checking both row counts and rejected records.
+      source_fact_ids:
+      - library.fact4
+      priority: 3
+  lab:
+    bullets:
+    - id: lab.1
+      text: Implemented an inverted index in Python for a collection of 48,000 technical abstracts and
+        compared ranked results with a keyword baseline.
+      source_fact_ids:
+      - lab.fact1
+      priority: 5
+    - id: lab.2
+      text: Tracked preprocessing settings and dataset versions in SQLite so researchers could reproduce
+        retrieval experiments after changing tokenization.
+      source_fact_ids:
+      - lab.fact2
+      priority: 3
+    - id: lab.3
+      text: Wrote a command-line tool to inspect ranking disagreements and export the matching passages
+        for review by the research team.
+      source_fact_ids:
+      - lab.fact3
+      priority: 3
+  replay:
+    bullets:
+    - id: replay.1
+      text: Built a local webhook receiver that stores payloads in PostgreSQL before acknowledging requests
+        and exposes delivery state through a read-only endpoint.
+      source_fact_ids:
+      - replay.fact1
+      priority: 5
+    - id: replay.2
+      text: Implemented a retry worker with bounded backoff and a separate queue for failed events, allowing
+        individual payloads to be replayed without rerunning the batch.
+      source_fact_ids:
+      - replay.fact2
+      priority: 3
+    - id: replay.3
+      text: Simulated network timeouts and worker restarts with pytest and verified that replaying the
+        same event produced one delivery record.
+      source_fact_ids:
+      - replay.fact3
+      priority: 3

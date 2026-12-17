@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
-from dataclasses import replace
-from typing import Iterable
 import re
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import replace
 
 from .facts import FactDatabase
 from .keywords import KeywordTaxonomy, normalize_many
@@ -14,8 +14,8 @@ from .models import (
     CategoryScore,
     GapStatus,
     JDAnalysis,
-    KeywordMatch,
     KeywordAction,
+    KeywordMatch,
     ReviewStatus,
 )
 

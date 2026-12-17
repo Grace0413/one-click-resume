@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from copy import deepcopy
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+from copy import deepcopy
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
@@ -16,8 +16,11 @@ from pypdf import PdfReader
 
 from .approval import verify_approval
 from .facts import FactDatabase
-from .master_resume import apply_approved_edits, MasterBullet
-from .models import ReviewStatus
+from .keywords import KeywordTaxonomy
+from .master_resume import MasterBullet, apply_approved_edits
+from .models import ReviewStatus, TailoredBullet
+from .settings import load_settings
+from .validation import validate_bullet
 
 
 @dataclass(frozen=True)
@@ -51,11 +54,29 @@ class RenderResult:
     shortened_bullet_ids: tuple[str, ...] = ()
 
 
-PRESETS = (
-    RenderPreset("normal", "0.45in", "10", "11.5", "1.5pt", "5pt", "3pt"),
-    RenderPreset("compact", "0.40in", "9.8", "11.0", "1pt", "4pt", "2pt"),
-    RenderPreset("tight", "0.36in", "9.5", "10.6", "0.5pt", "3pt", "1.5pt"),
-)
+def _web_link(value: str) -> str:
+    if not value:
+        return ""
+    url = "https://" + value.strip().removeprefix("https://").removeprefix("http://")
+    if not re.fullmatch(r"https://[A-Za-z0-9.-]+(?:/[^\s{}\\]*)?", url):
+        raise ValueError(f"Invalid web link: {value}")
+    return url
+
+
+def _check_claims(bullet, compact, database, taxonomy):
+    for text in [bullet.text] + ([compact] if compact else []):
+        if not text.strip():
+            raise ValueError("Empty resume bullet.")
+        candidate = TailoredBullet(
+            text,
+            bullet.experience_id,
+            bullet.source_fact_ids,
+            bullet.claimed_technologies,
+            bullet.claimed_metric_ids,
+        )
+        result = validate_bullet(candidate, database, taxonomy)
+        if result.issues:
+            raise ValueError(" ".join(issue.message for issue in result.issues))
 
 
 def latex_escape(value: Any) -> str:
@@ -81,8 +102,18 @@ def format_date(value: Any) -> str:
     if not match:
         return latex_escape(text)
     months = (
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December",
     )
     return f"{months[int(match.group(2)) - 1]} {match.group(1)}"
 
@@ -113,18 +144,49 @@ def build_render_context(
     master_resume: dict[str, tuple[MasterBullet, ...]],
 ) -> dict[str, Any]:
     indexes = verify_approval(proposal_document, approval)
-    grouped, changes = apply_approved_edits(
-        master_resume, proposal_document, indexes
-    )
+    taxonomy = KeywordTaxonomy.load("data/keyword_taxonomy.yaml")
+    for entries in master_resume.values():
+        for entry in entries:
+            declared = tuple(t.canonical for t in taxonomy.find_terms(entry.text))
+            _check_claims(
+                TailoredBullet(
+                    entry.text, entry.experience_id, entry.source_fact_ids, declared
+                ),
+                entry.compact_text,
+                database,
+                taxonomy,
+            )
+    for index in indexes:
+        edit = proposal_document["proposal"]["bullets"][index]
+        if not edit.get("replaces_master_bullet_ids"):
+            raise ValueError("Each edit must replace named master bullets.")
+        _check_claims(
+            TailoredBullet(**edit["bullet"]),
+            edit.get("compact_text"),
+            database,
+            taxonomy,
+        )
+    grouped, changes = apply_approved_edits(master_resume, proposal_document, indexes)
 
     experiences = []
     profile_order = profile.get("experience_ids", [])
+    projects = profile.get("projects", {})
+    if (
+        set(profile_order) != set(master_resume)
+        or len(profile_order) != len(set(profile_order))
+        or not set(projects) <= set(profile_order)
+    ):
+        raise ValueError(
+            "experience_ids must list every master experience and project exactly once."
+        )
     for experience_id in profile_order:
-        if experience_id not in grouped:
+        if not grouped.get(experience_id):
             continue
         record = database.experiences[experience_id]
         experiences.append(
             {
+                "project": experience_id in projects,
+                "url": _web_link(projects.get(experience_id, {}).get("url", "")),
                 "organization": record.organization,
                 "title": record.title,
                 "location": record.location,
@@ -160,6 +222,11 @@ def build_render_context(
     )
     return {
         "person": profile["person"],
+        "links": [
+            _web_link(profile["person"][key])
+            for key in ("linkedin", "github")
+            if profile["person"].get(key)
+        ],
         "education": education,
         "experiences": experiences,
         "skills": skills,
@@ -232,8 +299,7 @@ def _resolve_skills_override(
             for label, values in baseline_skills
         ],
         "after": [
-            {"label": label, "values": list(values)}
-            for label, values in resolved
+            {"label": label, "values": list(values)} for label, values in resolved
         ],
     }
 
@@ -249,16 +315,79 @@ def render_latex(
 def validate_pdf(path: str | Path, expected_text: tuple[str, ...]) -> PDFValidation:
     reader = PdfReader(path)
     extracted = "\n".join(page.extract_text() or "" for page in reader.pages)
-    normalized = "".join(character for character in extracted.casefold() if character.isalnum())
+    normalized = "".join(
+        character for character in extracted.casefold() if character.isalnum()
+    )
     missing = tuple(
         value
         for value in expected_text
-        if "".join(
-            character for character in value.casefold() if character.isalnum()
-        )
+        if "".join(character for character in value.casefold() if character.isalnum())
         not in normalized
     )
     return PDFValidation(pages=len(reader.pages), missing_text=missing)
+
+
+def expected_content(ctx):
+    person = ctx["person"]
+    expected = [
+        person["name"],
+        person["email"],
+        person.get("phone"),
+        person.get("location"),
+    ]
+    links = ["mailto:" + person["email"], *ctx["links"]]
+    expected.extend(url[8:] for url in ctx["links"])
+    headings = []
+    if ctx["education"]:
+        headings.append("EDUCATION")
+    for item in ctx["education"]:
+        expected.extend(
+            [
+                item["institution"],
+                item["degree"],
+                item.get("gpa"),
+                *(item.get("coursework") or []),
+            ]
+        )
+    for project, label in [
+        (False, "PROFESSIONAL EXPERIENCE"),
+        (True, "PROJECT EXPERIENCE"),
+    ]:
+        section = [e for e in ctx["experiences"] if e["project"] == project]
+        if section:
+            headings.append(label)
+        for entry in section:
+            expected.extend([entry["organization"], entry["title"]])
+            if not project:
+                expected.append(entry["location"])
+            if entry["url"]:
+                links.append(entry["url"])
+                expected.append(entry["url"][8:])
+            expected.extend(b["text"] for b in entry["bullets"])
+    if ctx["skills"]:
+        headings.append("SKILLS")
+    for label, values in ctx["skills"]:
+        expected.extend([label, *values])
+    return tuple(str(x) for x in expected if x), headings, links
+
+
+def verify_structure(pdf, headings, links, skills):
+    page = PdfReader(pdf).pages[0]
+    text = page.extract_text()
+    position = 0
+    for heading in headings:
+        found = text.find(heading, position)
+        if found < 0:
+            raise ValueError(f"Missing or misplaced heading: {heading}")
+        position = found + len(heading)
+    uris = {a.get_object().get("/A", {}).get("/URI") for a in page.get("/Annots", [])}
+    if set(links) - uris:
+        raise ValueError(f"Missing PDF links: {sorted(set(links) - uris)}")
+    skill_text = " ".join(text[position:].split())
+    for _, values in skills:
+        for value in values:
+            if " ".join(value.split()) not in skill_text:
+                raise ValueError(f"Broken skill in PDF extraction: {value}")
 
 
 def render_one_page_pdf(
@@ -270,6 +399,11 @@ def render_one_page_pdf(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     working = deepcopy(context)
+    presets = [RenderPreset(**p) for p in load_settings()["layout_presets"]]
+    if not presets or any(float(p.font_size) < 9.5 for p in presets):
+        raise ValueError(
+            "Configure at least one preset with a minimum font size of 9.5pt."
+        )
     removed: list[str] = []
     shortened: list[str] = []
     last_validation: PDFValidation | None = None
@@ -277,23 +411,18 @@ def render_one_page_pdf(
     with tempfile.TemporaryDirectory(prefix="resume-agent-") as temp_name:
         temp_dir = Path(temp_name)
         while any(item["bullets"] for item in working["experiences"]):
-            expected = (
-                working["person"]["name"],
-                *(item["organization"] for item in working["experiences"] if item["bullets"]),
-                *(
-                    (str(working["skills"][-1][1][-1]),)
-                    if working.get("skills") and working["skills"][-1][1]
-                    else ()
-                ),
-            )
-            for preset in PRESETS:
+            expected, headings, links = expected_content(working)
+            for preset in presets:
                 tex = render_latex(working, template_path, preset)
                 source = temp_dir / "resume.tex"
                 source.write_text(tex, encoding="utf-8")
                 process = subprocess.run(
                     [
-                        "latexmk", "-xelatex", "-interaction=nonstopmode",
-                        "-halt-on-error", "resume.tex",
+                        "latexmk",
+                        "-xelatex",
+                        "-interaction=nonstopmode",
+                        "-halt-on-error",
+                        "resume.tex",
                     ],
                     cwd=temp_dir,
                     text=True,
@@ -302,12 +431,22 @@ def render_one_page_pdf(
                 )
                 last_log = process.stdout + process.stderr
                 if process.returncode != 0:
-                    raise RuntimeError(
-                        f"LaTeX compilation failed:\n{last_log[-4000:]}"
-                    )
+                    raise RuntimeError(f"LaTeX compilation failed:\n{last_log[-4000:]}")
                 pdf = temp_dir / "resume.pdf"
                 last_validation = validate_pdf(pdf, expected)
+                log = (temp_dir / "resume.log").read_text(errors="replace")
+                if "Missing character:" in log:
+                    raise ValueError(
+                        "Some characters are missing from the font. Check the English input."
+                    )
+                if last_validation.missing_text:
+                    raise ValueError(f"PDF lost text: {last_validation.missing_text}")
                 if last_validation.is_valid:
+                    if re.search(r"Overfull \\[hv]box", log):
+                        raise ValueError(
+                            "PDF contains an overfull box. Shorten the long field or link."
+                        )
+                    verify_structure(pdf, headings, links, working["skills"])
                     tex_output = output_dir / "tailored_resume.tex"
                     pdf_output = output_dir / "Resume.pdf"
                     shutil.copy2(source, tex_output)
@@ -360,8 +499,7 @@ def shorten_one_redundant_bullet(
         (bullet, experience_index, bullet_index)
         for experience_index, experience in enumerate(context["experiences"])
         for bullet_index, bullet in enumerate(experience["bullets"])
-        if bullet.get("compact_text")
-        and bullet["text"] != bullet["compact_text"]
+        if bullet.get("compact_text") and bullet["text"] != bullet["compact_text"]
     ]
     if not candidates:
         return False

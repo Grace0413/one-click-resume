@@ -1,0 +1,27 @@
+review_status: approved
+person:
+  name: Robin Chen
+  phone: (202) 555-0146
+  email: robin.chen@example.org
+  location: Chicago, IL
+  linkedin: linkedin.com/in/example-candidate
+education:
+  - institution: Lakeview Institute of Technology
+    degree: Master of Science in Computer Science
+    start_date: 2025-09
+    end_date: 2027-05
+    gpa: 3.8/4.0
+    coursework: [Distributed Systems, Database Internals, Computer Networks, Information Retrieval]
+  - institution: North Valley College
+    degree: Bachelor of Science in Computer Engineering
+    start_date: 2021-09
+    end_date: 2025-05
+    coursework: [Algorithms, Operating Systems, Software Engineering, Applied Statistics]
+experience_ids: [transit, library, lab, replay]
+projects:
+  replay:
+    url: https://example.org/robin/replay
+skills:
+  languages: [Python, SQL, Go, JavaScript]
+  databases: [PostgreSQL, Redis, SQLite]
+  tools: [Git, Docker, AWS, Linux, pytest]

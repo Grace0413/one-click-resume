@@ -4,7 +4,6 @@ from resume_agent.jd import analyze_jd
 from resume_agent.keywords import KeywordTaxonomy
 from resume_agent.models import Priority
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 

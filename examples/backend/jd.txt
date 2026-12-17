@@ -1,0 +1,13 @@
+Company: Example Parcel
+Title: Backend Software Engineer
+
+Responsibilities
+Design REST APIs for shipment tracking. Keep workers safe under retry and monitor ingestion lag.
+Maintain data pipelines and add regression testing for delivery failures.
+
+Required qualifications
+Python and SQL
+Experience with one of Go, Java, or C++
+
+Preferred qualifications
+Docker, AWS, PostgreSQL and Kubernetes

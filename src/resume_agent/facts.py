@@ -19,13 +19,13 @@ class FactDatabase:
     experiences: dict[str, ExperienceRecord]
 
     @classmethod
-    def load(cls, path: str | Path) -> "FactDatabase":
+    def load(cls, path: str | Path) -> FactDatabase:
         with Path(path).open(encoding="utf-8") as stream:
             document = yaml.safe_load(stream)
         return cls.from_mapping(document)
 
     @classmethod
-    def from_mapping(cls, document: dict[str, Any]) -> "FactDatabase":
+    def from_mapping(cls, document: dict[str, Any]) -> FactDatabase:
         metrics = {
             item["id"]: Metric(
                 id=item["id"],

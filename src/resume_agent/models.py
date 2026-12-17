@@ -158,6 +158,8 @@ class ProposedBulletResult:
     selection_priority: int = 3
     compact_text: str | None = None
     target_keywords: tuple[str, ...] = ()
+    edit_reason: str = "keyword"
+    positioning_rationale: str = ""
 
 
 @dataclass(frozen=True)
@@ -165,6 +167,8 @@ class TailoringProposal:
     bullets: tuple[ProposedBulletResult, ...]
     unsupported_keywords: tuple[str, ...]
     review_required: bool = True
+    skills: dict[str, Any] | None = None
+    reviewed_master_ids: tuple[str, ...] = ()
 
     @property
     def is_valid(self) -> bool:

@@ -53,3 +53,9 @@ overflow_policy:
   - remove_one_lowest_value_bullet_only_if_shortening_is_insufficient
   - rerender_and_stop_immediately_at_one_page
 stop_pruning_when_one_page: true
+
+# Try these in order before shortening any content. Units are points except margins.
+layout_presets:
+  - {name: normal, margin: 0.45in, font_size: '10', line_height: '11.5', item_sep: 1.5pt, section_before: 5pt, section_after: 3pt}
+  - {name: compact, margin: 0.40in, font_size: '9.8', line_height: '11.0', item_sep: 1pt, section_before: 4pt, section_after: 2pt}
+  - {name: tight, margin: 0.36in, font_size: '9.5', line_height: '10.6', item_sep: 0.5pt, section_before: 3pt, section_after: 1.5pt}

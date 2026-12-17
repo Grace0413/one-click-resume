@@ -1,0 +1,21 @@
+Meridian Transit Lab | Software Engineering Intern
+Built endpoints for arrival predictions and added a cache for frequent route lookups.
+Added an idempotency key to each vehicle update and a PostgreSQL uniqueness constraint so worker retries could not create duplicate arrival records.
+Instrumented queue lag by route and built a dashboard that helped operators distinguish missing vehicle reports from delays in the ingestion worker.
+Replayed delayed and out-of-order updates in integration tests to verify that stale reports could not overwrite newer positions.
+Cedar Library Systems | Backend Engineering Intern
+Worked on nightly catalog imports and handled invalid records.
+Replaced per-book availability queries with a single SQL join and checked query plans against a snapshot of the busiest branch.
+Created a Docker environment for local testing with a seeded database, making import failures reproducible without access to patron records.
+Added regression testing for duplicate ISBNs, missing author fields and interrupted imports, checking both row counts and rejected records.
+North Valley Computing Lab | Undergraduate Research Assistant
+Implemented an inverted index in Python for a collection of 48,000 technical abstracts and compared ranked results with a keyword baseline.
+Tracked preprocessing settings and dataset versions in SQLite so researchers could reproduce retrieval experiments after changing tokenization.
+Wrote a command-line tool to inspect ranking disagreements and export the matching passages for review by the research team.
+Webhook Replay Console | Independent project
+Built a local webhook receiver that stores payloads in PostgreSQL before acknowledging requests and exposes delivery state through a read-only endpoint.
+Implemented a retry worker with bounded backoff and a separate queue for failed events, allowing individual payloads to be replayed without rerunning the batch.
+Simulated network timeouts and worker restarts with pytest and verified that replaying the same event produced one delivery record.
+Python SQL Go JavaScript
+PostgreSQL Redis SQLite
+Git Docker AWS Linux pytest

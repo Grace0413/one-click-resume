@@ -1,0 +1,119 @@
+metrics:
+- id: latency
+  value: 180 ms to 65 ms
+  description: Median response time in a weekday traffic replay
+experiences:
+- id: transit
+  review_status: approved
+  organization: Meridian Transit Lab
+  title: Software Engineering Intern
+  location: Chicago, IL
+  start_date: 2026-05
+  end_date: 2026-08
+  facts:
+  - id: transit.fact1
+    statement: Built Python REST APIs for arrival predictions and cached route lookups in Redis, reducing
+      median response time from 180 ms to 65 ms in a replay of weekday traffic.
+    technologies:
+    - Python
+    - REST APIs
+    - Redis
+    metric_ids:
+    - latency
+  - id: transit.fact2
+    statement: Added an idempotency key to each vehicle update and a PostgreSQL uniqueness constraint
+      so worker retries could not create duplicate arrival records.
+    technologies:
+    - PostgreSQL
+    metric_ids: []
+  - id: transit.fact3
+    statement: Instrumented queue lag by route and built a dashboard that helped operators distinguish
+      missing vehicle reports from delays in the ingestion worker.
+    technologies: []
+    metric_ids: []
+  - id: transit.fact4
+    statement: Replayed delayed and out-of-order updates in integration tests to verify that stale reports
+      could not overwrite newer positions.
+    technologies: []
+    metric_ids: []
+- id: library
+  review_status: approved
+  organization: Cedar Library Systems
+  title: Backend Engineering Intern
+  location: Madison, WI
+  start_date: 2025-05
+  end_date: 2025-08
+  facts:
+  - id: library.fact1
+    statement: Built data pipelines in Go to import nightly catalog updates from 12 branches, isolating
+      malformed rows so one bad record could not block a batch.
+    technologies:
+    - Go
+    metric_ids: []
+  - id: library.fact2
+    statement: Replaced per-book availability queries with a single SQL join and checked query plans against
+      a snapshot of the busiest branch.
+    technologies:
+    - SQL
+    metric_ids: []
+  - id: library.fact3
+    statement: Created a Docker environment for local testing with a seeded database, making import failures
+      reproducible without access to patron records.
+    technologies:
+    - Docker
+    metric_ids: []
+  - id: library.fact4
+    statement: Added regression testing for duplicate ISBNs, missing author fields and interrupted imports,
+      checking both row counts and rejected records.
+    technologies: []
+    metric_ids: []
+- id: lab
+  review_status: approved
+  organization: North Valley Computing Lab
+  title: Undergraduate Research Assistant
+  location: Evanston, IL
+  start_date: 2024-01
+  end_date: 2025-04
+  facts:
+  - id: lab.fact1
+    statement: Implemented an inverted index in Python for a collection of 48,000 technical abstracts
+      and compared ranked results with a keyword baseline.
+    technologies:
+    - Python
+    metric_ids: []
+  - id: lab.fact2
+    statement: Tracked preprocessing settings and dataset versions in SQLite so researchers could reproduce
+      retrieval experiments after changing tokenization.
+    technologies:
+    - SQLite
+    metric_ids: []
+  - id: lab.fact3
+    statement: Wrote a command-line tool to inspect ranking disagreements and export the matching passages
+      for review by the research team.
+    technologies: []
+    metric_ids: []
+- id: replay
+  review_status: approved
+  organization: Webhook Replay Console
+  title: Independent project
+  location: ''
+  start_date: ''
+  end_date: ''
+  facts:
+  - id: replay.fact1
+    statement: Built a local webhook receiver that stores payloads in PostgreSQL before acknowledging
+      requests and exposes delivery state through a read-only endpoint.
+    technologies:
+    - PostgreSQL
+    metric_ids: []
+  - id: replay.fact2
+    statement: Implemented a retry worker with bounded backoff and a separate queue for failed events,
+      allowing individual payloads to be replayed without rerunning the batch.
+    technologies: []
+    metric_ids: []
+  - id: replay.fact3
+    statement: Simulated network timeouts and worker restarts with pytest and verified that replaying
+      the same event produced one delivery record.
+    technologies:
+    - pytest
+    metric_ids: []

@@ -7,7 +7,6 @@ import re
 from .keywords import KeywordTaxonomy
 from .models import JDAnalysis, Keyword, Priority, RoleMetadata
 
-
 _P0_MARKERS = (
     "required",
     "requirements",

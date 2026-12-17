@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from hashlib import sha256
 import json
-from typing import Any, Iterable
+from collections.abc import Iterable
+from hashlib import sha256
+from typing import Any
 
 
 class ApprovalError(ValueError):
@@ -25,11 +26,13 @@ def create_approval(
     reviewer: str,
     notes: str = "",
 ) -> dict[str, Any]:
-    bullets = proposal_document.get("proposal", {}).get("bullets", [])
+    bullets = proposal_document.get("proposal", {}).get("bullets")
+    if not isinstance(bullets, list):
+        raise ApprovalError("Proposal must include a bullet list.")
     indexes = sorted(set(approved_indexes))
     if not reviewer.strip():
         raise ApprovalError("Reviewer must be recorded.")
-    if not indexes:
+    if not indexes and bullets:
         raise ApprovalError("At least one bullet must be explicitly approved.")
     for index in indexes:
         if index < 0 or index >= len(bullets):
@@ -59,9 +62,9 @@ def verify_approval(
     if canonical_hash(proposal_payload) != approval.get("proposal_sha256"):
         raise ApprovalError("Proposal changed after approval.")
     indexes = tuple(approval.get("approved_bullet_indexes", []))
-    if not indexes:
+    bullets = proposal_payload["bullets"]
+    if not indexes and bullets:
         raise ApprovalError("Approval contains no bullets.")
-    bullets = proposal_payload.get("bullets", [])
     for index in indexes:
         if not isinstance(index, int) or index < 0 or index >= len(bullets):
             raise ApprovalError(f"Approved bullet index is invalid: {index}")
